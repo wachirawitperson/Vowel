@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>เกมจับท่า ล่าสระเสียงสั้น-ยาว | Pro Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:'Sarabun',sans-serif;background:linear-gradient(135deg,#f0fdf4 0%,#fef08a 100%);color:#1b5e20}
+body{display:flex;flex-direction:column}
+
+/* Topbar */
+.topbar{height:70px;padding:8px 18px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:rgba(255,255,255,.6);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.brand{font-size:clamp(20px,2.4vw,32px);font-weight:900;background:linear-gradient(135deg,#0284c7 0%,#059669 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(2px 2px 0px #fff)}
+.rule{text-align:center;font-size:clamp(14px,1.6vw,19px);font-weight:900;background:#fff;border:3px dashed #10b981;border-radius:999px;padding:4px 18px;color:#047857}
+.stats{display:flex;justify-content:flex-end;gap:8px}
+.pill{background:#fff8d6;border:3px solid #f59e0b;border-radius:18px;padding:4px 14px;font-weight:900;font-size:clamp(14px,1.5vw,19px);color:#b45309;display:flex;align-items:center;gap:6px}
+
+/* Main Layout */
+.main{flex:1;min-height:0;display:grid;grid-template-columns:45% 55%;gap:12px;padding:12px}
+.panel{background:rgba(255,255,255,.95);border-radius:24px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;overflow:hidden;border:4px solid #fff}
+
+/* Camera Panel */
+.cameraPanel{padding:12px;background:#f8fafc}
+.aiHeader{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.aiTitle{font-size:18px;font-weight:900;color:#334155;display:flex;align-items:center;gap:6px}
+.aiStatus{font-size:16px;font-weight:900;padding:4px 12px;border-radius:999px;background:#fef2f2;color:#ef4444;border:2px solid #fca5a5;transition:all .3s}
+.aiStatus.active{background:#f0fdf4;color:#16a34a;border-color:#86efac}
+.cameraWrap{position:relative;flex:1;border-radius:18px;overflow:hidden;background:#cbd5e1;box-shadow:inset 0 4px 10px rgba(0,0,0,.1)}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cameraOverlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.85);z-index:5}
+.cameraOverlay.hide{display:none}
+
+/* Game Panel */
+.gamePanel{padding:16px;background:#fff;position:relative}
+.topGameArea{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.avatarWrap{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:900;color:#6366f1;background:#e0e7ff;padding:6px 16px;border-radius:20px;border:2px solid #c7d2fe}
+.avatarFace{font-size:32px}
+.comboBadge{font-size:18px;font-weight:900;color:#fff;background:linear-gradient(135deg,#f97316,#ef4444);padding:4px 12px;border-radius:20px;box-shadow:0 4px 10px rgba(239,68,68,.3);opacity:0;transform:scale(.5);transition:all .3s cubic-bezier(0.175, 0.885, 0.32, 1.275)}
+.comboBadge.show{opacity:1;transform:scale(1)}
+
+/* Timer */
+.timerBarOuter{height:20px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:12px;border:3px solid #f1f5f9;position:relative}
+.timerBar{height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#86efac);transition:width 1s linear, background-color .3s}
+.timerBar.danger{background:linear-gradient(90deg,#ef4444,#fca5a5)}
+.timerText{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#1e293b;text-shadow:1px 1px 0 #fff}
+
+/* Question Target */
+.targetBox{background:linear-gradient(135deg,#312e81,#4338ca);border:5px solid #818cf8;border-radius:20px;padding:16px;text-align:center;margin-bottom:16px;box-shadow:0 8px 20px rgba(49,46,129,.3);animation:popIn .5s ease}
+.targetTitle{font-size:20px;font-weight:900;color:#a5b4fc}
+.targetCategory{font-size:clamp(26px,3.2vw,36px);font-weight:900;color:#fff;margin-top:4px}
+
+/* Options */
+.options{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{position:relative;border-radius:24px;padding:12px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .2s;border:6px solid transparent;background:#fff}
+.card.opt1{border-color:#ef4444;box-shadow:0 10px 0 #b91c1c;background:linear-gradient(180deg,#fff,#fef2f2)}
+.card.opt2{border-color:#3b82f6;box-shadow:0 10px 0 #1d4ed8;background:linear-gradient(180deg,#fff,#eff6ff)}
+.card.animate-pop{animation:bounceIn .6s cubic-bezier(0.175, 0.885, 0.32, 1.275)}
+.label{position:absolute;top:10px;font-size:18px;font-weight:900;border-radius:12px;padding:4px 12px;color:#fff}
+.card.opt1 .label{background:#dc2626}
+.card.opt2 .label{background:#2563eb}
+.wordWrap{display:flex;flex-direction:column;align-items:center;margin-top:20px;gap:8px}
+.wordEmoji{font-size:clamp(32px,4vw,50px)}
+.word{font-size:clamp(36px,4.5vw,60px);line-height:1.1;font-weight:900;color:#1e293b;word-break:break-word}
+.pose{margin-top:auto;font-size:clamp(16px,2vw,22px);font-weight:900;color:#fff;padding:8px 16px;border-radius:16px;background:rgba(0,0,0,.6)}
+
+/* Animations */
+@keyframes popIn { 0%{opacity:0;transform:scale(.9)} 100%{opacity:1;transform:scale(1)} }
+@keyframes bounceIn { 0%{opacity:0;transform:scale(.3)} 50%{transform:scale(1.05)} 70%{transform:scale(.9)} 100%{opacity:1;transform:scale(1)} }
+
+/* Modals */
+.overlayModal{position:fixed;inset:0;background:rgba(15,23,42,.8);display:flex;align-items:center;justify-content:center;z-index:50;backdrop-filter:blur(4px)}
+.menuBox{background:#fff;width:min(700px,92vw);border-radius:32px;padding:32px;border:8px solid #3b82f6;box-shadow:0 20px 40px rgba(0,0,0,.3);text-align:center;animation:popIn .4s}
+.menuBox h1{font-size:42px;color:#1d4ed8;margin:0 0 16px;line-height:1.2}
+.guideGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:20px 0}
+.guideItem{background:#f1f5f9;padding:12px;border-radius:16px;font-size:16px;font-weight:900;color:#475569}
+
+.btn{border:none;border-radius:16px;padding:12px 24px;font-family:'Sarabun',sans-serif;font-size:22px;font-weight:900;cursor:pointer;color:#fff;background:#2563eb;box-shadow:0 6px 0 #1d4ed8;transition:transform .1s;margin:8px}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #1d4ed8}
+.btn.green{background:#16a34a;box-shadow:0 6px 0 #15803d}
+.btn.orange{background:#ea580c;box-shadow:0 6px 0 #c2410c}
+
+select{padding:10px 16px;font-family:'Sarabun',sans-serif;font-size:20px;font-weight:900;border-radius:16px;border:3px solid #cbd5e1;outline:none;margin-bottom:20px}
+
+/* Stats Screen */
+.statGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}
+.statCard{background:#f8fafc;border:3px solid #e2e8f0;border-radius:20px;padding:16px}
+.statVal{font-size:48px;font-weight:900;color:#3b82f6;line-height:1}
+.statDesc{font-size:18px;font-weight:800;color:#64748b;margin-top:8px}
+.wrongList{text-align:left;background:#fef2f2;border:2px dashed #fca5a5;padding:12px;border-radius:16px;font-size:16px;font-weight:800;color:#ef4444;margin-bottom:20px}
+
+/* Solution Popup */
+.solutionPopup{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.95)}
+.solCard{text-align:center;animation:bounceIn .5s}
+.solTitle{font-size:64px;font-weight:900;color:#16a34a}
+.solTitle.wrong{color:#ef4444}
+.solWord{font-size:100px;font-weight:900;color:#1e293b;margin:10px 0;text-shadow:3px 3px 0 #fff, 6px 6px 0 #cbd5e1}
+.solDesc{font-size:32px;font-weight:900;background:#e0e7ff;color:#4338ca;padding:12px 24px;border-radius:24px;border:4px dashed #818cf8;display:inline-block}
+
+/* Responsive */
+@media(max-width:900px){
+  html,body{overflow:auto!important;height:auto!important;min-height:100dvh!important}
+  .main{grid-template-columns:1fr!important}
+  .cameraPanel{min-height:350px}
+  .gamePanel{min-height:600px}
+  .options{grid-template-columns:1fr!important;gap:12px}
+  .card{padding:24px 12px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">🎮 ล่าสระเสียงสั้น-ยาว V2</div>
+  <div class="rule">ทำท่าทางตามตัวเลือกที่ถูกต้องก่อนหมดเวลา!</div>
+  <div class="stats">
+    <div class="pill">🌟 <span id="scoreDisplay">0</span></div>
+    <div class="pill">📝 ข้อ <span id="roundDisplay">1</span>/20</div>
+  </div>
+</header>
+
+<main class="main">
+  <section class="panel cameraPanel">
+    <div class="aiHeader">
+      <div class="aiTitle">🤖 AI Pose Tracker</div>
+      <div class="aiStatus" id="aiStatus">❌ รอเปิดกล้อง</div>
+    </div>
+    <div class="cameraWrap">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="canvas"></canvas>
+      <div class="cameraOverlay" id="cameraOverlay">
+        <button class="btn green" onclick="setupCamera()">🎥 เปิดกล้องเพื่อเล่นเกม</button>
+        <p style="font-size:16px;font-weight:800;color:#475569;margin-top:16px">กรุณายืนให้ห่างกล้องจนเห็นเต็มตัว (ศีรษะ-ขา)</p>
+      </div>
+    </div>
+    <div style="margin-top:12px;background:#e0e7ff;border-radius:12px;padding:8px;text-align:center;font-size:14px;font-weight:900;color:#4338ca">
+      <div style="height:12px;background:#c7d2fe;border-radius:6px;overflow:hidden;margin-bottom:4px;border:1px solid #fff">
+         <div id="detectBar" style="height:100%;width:0%;background:linear-gradient(90deg,#4ade80,#eab308);transition:width .1s linear"></div>
+      </div>
+      ค้างท่าทางไว้ให้หลอดเต็มเพื่อยืนยันคำตอบ
+    </div>
+  </section>
+
+  <section class="panel gamePanel">
+    <div class="topGameArea">
+      <div class="avatarWrap">
+        <span class="avatarFace" id="avatarFace">🤓</span> <span id="avatarText">พร้อมลุย!</span>
+      </div>
+      <div class="comboBadge" id="comboBadge">🔥 Combo x2</div>
+    </div>
+
+    <div class="timerBarOuter">
+      <div class="timerBar" id="timerBar"></div>
+      <div class="timerText">⏳ เหลือเวลา <span id="timerSec">15</span> วิ</div>
+    </div>
+
+    <div class="targetBox">
+      <div class="targetTitle">🎯 โจทย์ประจำข้อ: จงหา</div>
+      <div class="targetCategory" id="targetCategory">กำลังโหลด...</div>
+    </div>
+
+    <div class="options">
+      <div class="card opt1" id="cardA">
+        <div class="label">ตัวเลือกที่ 1 (ซ้าย)</div>
+        <div class="wordWrap">
+          <div class="wordEmoji" id="emojiA">❓</div>
+          <div class="word" id="wordA">-</div>
+        </div>
+        <div class="pose" id="poseA">ยกมือสองข้าง 🙌</div>
+      </div>
+      <div class="card opt2" id="cardB">
+        <div class="label">ตัวเลือกที่ 2 (ขวา)</div>
+        <div class="wordWrap">
+          <div class="wordEmoji" id="emojiB">❓</div>
+          <div class="word" id="wordB">-</div>
+        </div>
+        <div class="pose" id="poseB">พนมมือ 🙏</div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:10px;margin-top:16px">
+      <button class="btn orange" style="font-size:14px;padding:6px 12px" onclick="teacherSkip()">⏭️ ครูข้ามข้อ (ปุ่ม 9)</button>
+      <button class="btn" style="font-size:14px;padding:6px 12px;background:#475569;box-shadow:0 6px 0 #334155" onclick="showSummary()">⏹️ จบเกม</button>
+    </div>
+  </section>
+</main>
+
+<div class="overlayModal" id="startMenu">
+  <div class="menuBox">
+    <h1>🎮 ล่าสระเสียงสั้น-ยาว</h1>
+    <p style="font-size:20px;font-weight:800;color:#475569;margin-bottom:20px">ขยับร่างกายพร้อมเรียนรู้สระ</p>
+    
+    <label style="font-size:20px;font-weight:900;color:#1e293b;display:block;margin-bottom:8px">เลือกโหมดที่ต้องการสอน:</label>
+    <select id="modeSelect">
+      <option value="vowel_only">🔠 โหมด: รูปสระ (สระล้วนๆ)</option>
+      <option value="word_analysis">📝 โหมด: วิเคราะห์คำศัพท์ (หาคำสระสั้น/ยาว)</option>
+    </select>
+
+    <div style="background:#fef3c7;border:3px dashed #fbbf24;border-radius:20px;padding:16px;margin-bottom:20px">
+      <div style="font-size:18px;font-weight:900;color:#b45309;margin-bottom:8px">💡 ท่าทางที่ใช้เล่น</div>
+      <div class="guideGrid">
+        <div class="guideItem">🙌 ยกสองมือ</div>
+        <div class="guideItem">🖐️ ยกมือ 1 ข้าง</div>
+        <div class="guideItem">🤗 กางแขน</div>
+        <div class="guideItem">🙆 แตะหัว</div>
+        <div class="guideItem">🙏 พนมมือ</div>
+      </div>
+    </div>
+    
+    <button class="btn green" onclick="initGame()" style="font-size:28px;padding:16px 40px">🚀 เริ่มเกมเลย!</button>
+  </div>
+</div>
+
+<div class="solutionPopup" id="solutionPopup">
+  <div class="solCard">
+    <div class="solTitle" id="solResult">✅ ถูกต้อง!</div>
+    <div class="solWord" id="solWord">คำศัพท์</div>
+    <div class="solDesc" id="solDesc">หมวดหมู่</div>
+  </div>
+</div>
+
+<div class="overlayModal" id="summaryMenu" style="display:none">
+  <div class="menuBox" style="width:min(800px,94vw)">
+    <h1>📊 สรุปผลการเรียนรู้</h1>
+    
+    <div class="statGrid">
+      <div class="statCard">
+        <div class="statVal" id="finalScore">0/20</div>
+        <div class="statDesc">คะแนนรวม</div>
+      </div>
+      <div class="statCard">
+        <div class="statVal" id="finalAccuracy">0%</div>
+        <div class="statDesc">ความแม่นยำ</div>
+      </div>
+      <div class="statCard">
+        <div class="statVal" id="finalTime">0.0s</div>
+        <div class="statDesc">เวลาเฉลี่ย/ข้อ</div>
+      </div>
+      <div class="statCard">
+        <div class="statVal" id="maxCombo">0</div>
+        <div class="statDesc">คอมโบสูงสุด</div>
+      </div>
+    </div>
+
+    <div class="wrongList" id="wrongAnalysis">
+      ยังไม่มีข้อมูลวิเคราะห์จุดอ่อน
+    </div>
+    
+    <button class="btn green" onclick="location.reload()">🔄 เล่นรอบใหม่</button>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/pose.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3/camera_utils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3/drawing_utils.js"></script>
+
+<script>
+const gameData = {
+  vowel_only: {
+    short: { 
+      title: "🔴 สระเสียงสั้น", 
+      words: ["-ะ", "-ิ", "-ึ", "-ุ", "เ-ะ", "แ-ะ", "โ-ะ", "เ-าะ", "เ-อะ", "เ-ียะ", "เ-ือะ", "-ัวะ", "ฤ", "ฦ", "-ำ", "ใ-", "ไ-", "เ-า"] 
+    },
+    long: { 
+      title: "🔵 สระเสียงยาว", 
+      words: ["-า", "-ี", "-ื", "-ู", "เ-", "แ-", "โ-", "-อ", "เ-อ", "เ-ีย", "เ-ือ", "-ัว", "ฤๅ", "ฦๅ"] 
+    }
+  },
+  word_analysis: {
+    short: { 
+      title: "🔴 คำที่ประสมสระเสียงสั้น", 
+      words: ["กระทะ", "กะทิ", "เตะ", "เงาะ", "เยอะแยะ", "โต๊ะ", "กิน", "ดุ", "นก", "มด", "น้ำใจ", "เป็ด", "เกาะ"] 
+    },
+    long: { 
+      title: "🔵 คำที่ประสมสระเสียงยาว", 
+      words: ["ตา", "ปู", "ชาวนา", "เกเร", "เวลา", "โรงเรียน", "ดาว", "ช้าง", "ม้า", "เรือ", "ข้าว", "เต่า"] 
+    }
+  }
+};
+
+function getEmoji(word) {
+  if (gameData.vowel_only.short.words.includes(word) || gameData.word_analysis.short.words.includes(word)) return "🔴";
+  if (gameData.vowel_only.long.words.includes(word) || gameData.word_analysis.long.words.includes(word)) return "🔵";
+  return "🏷️"; 
+}
+
+const poses = [
+  {id:"bothHands", name:"ยกมือสองข้าง 🙌"},
+  {id:"oneHand", name:"ยกมือ 1 ข้าง 🖐️"},
+  {id:"armsExtended", name:"กางแขน 🤗"},
+  {id:"handsOnHead", name:"เอามือแตะหัว 🙆"},
+  {id:"wai", name:"พนมมือ 🙏"}
+];
+
+let state = {
+  score: 0, round: 1, maxRounds: 20, combo: 0, maxCombo: 0, mode: 'vowel_only',
+  waiting: false, locked: false, timeLeft: 15, timerInterval: null,
+  qStartTime: 0, stats: { times: [], wrongCats: {} }
+};
+
+let currentTarget = null, currentCorrectPose = "", currentCorrectWord = "";
+let poseModel = null, cameraStarted = false, wristHistory = [], currentStablePose = "", stableStart = 0;
+
+const ctx = document.getElementById("canvas").getContext("2d");
+const video = document.getElementById("video");
+
+const AudioContext = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+
+function initAudio() {
+  if(!audioCtx) audioCtx = new AudioContext();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playTone(freq, type, duration, vol=0.1) {
+  if(!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type; osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.start(); osc.stop(audioCtx.currentTime + duration);
+}
+
+function sfxDing() { playTone(880, 'sine', 0.1); setTimeout(()=>playTone(1108, 'sine', 0.2), 100); }
+function sfxBoop() { playTone(250, 'sawtooth', 0.3, 0.2); }
+function sfxCombo() { playTone(523, 'square', 0.1); setTimeout(()=>playTone(659, 'square', 0.1), 100); setTimeout(()=>playTone(783, 'square', 0.2), 200); }
+
+function initGame() {
+  initAudio();
+  state.mode = document.getElementById("modeSelect").value;
+  document.getElementById("startMenu").style.display = "none";
+  nextQuestion();
+}
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - .5); }
+
+function nextQuestion() {
+  if(state.round > state.maxRounds) return showSummary();
+  
+  state.waiting = true; state.locked = false; currentStablePose = ""; stableStart = 0;
+  document.getElementById("detectBar").style.width = "0%";
+  
+  document.getElementById("roundDisplay").innerText = state.round;
+  document.getElementById("scoreDisplay").innerText = state.score;
+  
+  const avaFace = document.getElementById("avatarFace");
+  const avaText = document.getElementById("avatarText");
+  if(state.combo >= 5) { avaFace.innerText="🔥"; avaText.innerText="ร้อนแรงมาก!"; }
+  else if(state.combo >= 2) { avaFace.innerText="😎"; avaText.innerText="กำลังมาตึงๆ!"; }
+  else { avaFace.innerText="🤓"; avaText.innerText="ตั้งใจหน่อย!"; }
+
+  const types = ["short", "long"];
+  const targetType = types[Math.floor(Math.random() * types.length)];
+  const wrongType = targetType === "short" ? "long" : "short";
+
+  currentTarget = gameData[state.mode][targetType];
+  document.getElementById("targetCategory").innerText = currentTarget.title;
+
+  currentCorrectWord = currentTarget.words[Math.floor(Math.random() * currentTarget.words.length)];
+  const wrongWord = gameData[state.mode][wrongType].words[Math.floor(Math.random() * gameData[state.mode][wrongType].words.length)];
+
+  const posesShuffled = shuffle(poses).slice(0,2);
+  const isA = Math.random() < 0.5;
+  
+  function setupCard(id, word, poseInfo) {
+    document.getElementById("word"+id).innerText = word;
+    document.getElementById("emoji"+id).innerText = getEmoji(word);
+    document.getElementById("pose"+id).innerText = poseInfo.name;
+    const card = document.getElementById("card"+id);
+    card.classList.remove("animate-pop");
+    void card.offsetWidth; 
+    card.classList.add("animate-pop");
+  }
+
+  if(isA) {
+    setupCard("A", currentCorrectWord, posesShuffled[0]);
+    setupCard("B", wrongWord, posesShuffled[1]);
+    currentCorrectPose = posesShuffled[0].id;
+  } else {
+    setupCard("A", wrongWord, posesShuffled[0]);
+    setupCard("B", currentCorrectWord, posesShuffled[1]);
+    currentCorrectPose = posesShuffled[1].id;
+  }
+
+  state.qStartTime = performance.now();
+  startTimer();
+}
+
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timeLeft = 15;
+  updateTimerUI();
+  state.timerInterval = setInterval(() => {
+    if (!cameraStarted) {
+      document.getElementById("timerSec").innerText = "รอกล้อง";
+      return;
+    }
+
+    state.timeLeft--;
+    updateTimerUI();
+    if (state.timeLeft <= 0) {
+      clearInterval(state.timerInterval);
+      handleAnswer(false, true); 
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  if (cameraStarted) {
+    document.getElementById("timerSec").innerText = state.timeLeft;
+  }
+  const pct = (state.timeLeft / 15) * 100;
+  const bar = document.getElementById("timerBar");
+  bar.style.width = pct + "%";
+  if(state.timeLeft <= 5 && cameraStarted) bar.classList.add("danger");
+  else bar.classList.remove("danger");
+}
+
+function handleAnswer(isCorrect, isTimeout=false) {
+  if(!state.waiting || state.locked) return;
+  state.locked = true;
+  clearInterval(state.timerInterval);
+  
+  const timeTaken = (performance.now() - state.qStartTime) / 1000;
+  state.stats.times.push(timeTaken);
+
+  const pop = document.getElementById("solutionPopup");
+  const solTitle = document.getElementById("solResult");
+  const badge = document.getElementById("comboBadge");
+
+  document.getElementById("solWord").innerText = currentCorrectWord;
+  document.getElementById("solDesc").innerText = currentTarget.title;
+
+  if (isCorrect) {
+    sfxDing();
+    state.score++;
+    state.combo++;
+    if(state.combo > state.stats.maxCombo) state.maxCombo = state.combo;
+    
+    solTitle.innerText = "✅ ยอดเยี่ยม!";
+    solTitle.className = "solTitle";
+    
+    if(state.combo >= 2) {
+      sfxCombo();
+      badge.innerText = `🔥 Combo x${state.combo}`;
+      badge.classList.add("show");
+    }
+  } else {
+    sfxBoop();
+    state.combo = 0;
+    badge.classList.remove("show");
+    solTitle.innerText = isTimeout ? "⏰ หมดเวลา!" : "❌ ยังไม่ถูกนะ";
+    solTitle.className = "solTitle wrong";
+    
+    state.stats.wrongCats[currentTarget.title] = (state.stats.wrongCats[currentTarget.title] || 0) + 1;
+  }
+
+  pop.style.display = "flex";
+  
+  setTimeout(() => {
+    pop.style.display = "none";
+    state.round++;
+    nextQuestion();
+  }, 3500); 
+}
+
+function teacherSkip() { clearInterval(state.timerInterval); state.round++; nextQuestion(); }
+
+function showSummary() {
+  clearInterval(state.timerInterval);
+  document.getElementById("summaryMenu").style.display = "flex";
+  
+  const totalPlayed = Math.max(1, state.round - 1);
+  const accuracy = Math.round((state.score / totalPlayed) * 100);
+  const avgTime = state.stats.times.length ? (state.stats.times.reduce((a,b)=>a+b,0) / state.stats.times.length).toFixed(1) : 0;
+  
+  document.getElementById("finalScore").innerText = `${state.score}/${totalPlayed}`;
+  document.getElementById("finalAccuracy").innerText = `${accuracy}%`;
+  document.getElementById("finalTime").innerText = `${avgTime}s`;
+  document.getElementById("maxCombo").innerText = state.maxCombo;
+
+  let wrongHtml = "<strong>จุดที่ควรทบทวนเพิ่ม:</strong><br>";
+  const wKeys = Object.keys(state.stats.wrongCats);
+  if(wKeys.length === 0) wrongHtml = "🎉 เก่งมาก! ไม่มีความผิดพลาดเลย";
+  else {
+    wKeys.forEach(k => {
+      wrongHtml += `- ${k} (ผิด ${state.stats.wrongCats[k]} ครั้ง)<br>`;
+    });
+  }
+  document.getElementById("wrongAnalysis").innerHTML = wrongHtml;
+}
+
+document.addEventListener("keydown", e => {
+  const map={"1":"bothHands", "2":"oneHand", "3":"armsExtended", "4":"handsOnHead", "5":"wai", "9":"skip"};
+  if (map[e.key] === "skip") teacherSkip();
+  else if (map[e.key]) verifyPose(map[e.key]);
+});
+
+function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+
+function detectPose(lm) {
+  if (!lm) return "";
+  const nose = lm[0], ls = lm[11], rs = lm[12], le = lm[13], re = lm[14], lw = lm[15], rw = lm[16], lh = lm[23], rh = lm[24];
+  
+  const handsClose = dist(lw, rw) < .12;
+  const handsCenter = Math.abs(((lw.x + rw.x) / 2) - ((ls.x + rs.x) / 2)) < .13;
+  const handsChest = ((lw.y + rw.y) / 2) > Math.min(ls.y, rs.y) && ((lw.y + rw.y) / 2) < Math.max(lh.y, rh.y);
+  if (handsClose && handsCenter && handsChest) return "wai";
+
+  const leftOnHead = dist(lw, nose) < 0.25 && lw.y < ls.y;
+  const rightOnHead = dist(rw, nose) < 0.25 && rw.y < rs.y;
+  if (leftOnHead && rightOnHead) return "handsOnHead";
+
+  if (dist(lw, rw) > 0.6 && Math.abs(lw.y - ls.y) < 0.25 && Math.abs(rw.y - rs.y) < 0.25) return "armsExtended";
+
+  const leftHandUp = lw.y < nose.y && le.y < ls.y;
+  const rightHandUp = rw.y < nose.y && re.y < rs.y;
+  
+  if (leftHandUp && rightHandUp) return "bothHands";
+  if (leftHandUp !== rightHandUp) return "oneHand";
+
+  return "";
+}
+
+function verifyPose(detectedId) {
+  if(!state.waiting || state.locked) return;
+  const now = performance.now();
+  
+  if(!detectedId) {
+    currentStablePose = ""; stableStart = 0;
+    document.getElementById("detectBar").style.width = "0%";
+    return;
+  }
+
+  if(detectedId !== currentStablePose) {
+    currentStablePose = detectedId;
+    stableStart = now;
+    document.getElementById("detectBar").style.width = "10%";
+  } else {
+    const pct = Math.min(100, ((now - stableStart) / 1000) * 100); 
+    document.getElementById("detectBar").style.width = pct + "%";
+    if(pct >= 100) {
+      stableStart = now + 999999;
+      handleAnswer(detectedId === currentCorrectPose);
+    }
+  }
+}
+
+function onResults(results) {
+  canvas.width = video.videoWidth || canvas.clientWidth;
+  canvas.height = video.videoHeight || canvas.clientHeight;
+  ctx.save(); ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+
+  const statusUI = document.getElementById("aiStatus");
+
+  if (results.poseLandmarks) {
+    statusUI.innerText = "🟢 ตรวจพบผู้เล่น";
+    statusUI.classList.add("active");
+    
+    if (window.drawConnectors && window.POSE_CONNECTIONS) {
+      drawConnectors(ctx, results.poseLandmarks, POSE_CONNECTIONS, {color: '#ffffff', lineWidth: 3});
+    }
+    if (window.drawLandmarks) {
+      drawLandmarks(ctx, results.poseLandmarks, {color: '#22c55e', lineWidth: 1, radius: 3});
+    }
+
+    const detected = detectPose(results.poseLandmarks);
+    verifyPose(detected);
+  } else {
+    statusUI.innerText = "❌ ไม่พบ/ถอยหลังอีกนิด";
+    statusUI.classList.remove("active");
+    verifyPose("");
+  }
+  ctx.restore();
+}
+
+async function setupCamera() {
+  if (cameraStarted) return;
+  const statusUI = document.getElementById("aiStatus");
+  const overlayBtn = document.querySelector(".cameraOverlay button");
+  const overlayText = document.querySelector(".cameraOverlay p");
+  
+  statusUI.innerText = "⏳ กำลังเชื่อมต่อ...";
+  overlayBtn.innerText = "กำลังเชื่อมต่อ...";
+  
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: 640, height: 480 }, audio: false
+    });
+    video.srcObject = stream;
+    await video.play();
+    cameraStarted = true;
+    document.getElementById("cameraOverlay").classList.add("hide");
+
+    poseModel = new Pose({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5/${file}` });
+    poseModel.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: 0.6, minTrackingConfidence: 0.6 });
+    poseModel.onResults(onResults);
+
+    const camera = new Camera(video, { onFrame: async () => { await poseModel.send({ image: video }); }, width: 640, height: 480 });
+    camera.start();
+  } catch (err) {
+    console.log(err);
+    let errMsg = "ไม่สามารถเข้าถึงกล้องได้";
+    
+    if(err.name === "NotReadableError"){
+        errMsg = "กล้องกำลังถูกใช้งานโดยแอปอื่น หรือ Driver มีปัญหา";
+    } else if(err.name === "NotAllowedError"){
+        errMsg = "กรุณาอนุญาตสิทธิ์การใช้งานกล้องบนเบราว์เซอร์";
+    } else if(err.name === "NotFoundError"){
+        errMsg = "ไม่พบอุปกรณ์กล้องในเครื่องของคุณ";
+    }
+
+    statusUI.innerText = "⚠️ ข้อผิดพลาดของกล้อง";
+    statusUI.classList.remove("active");
+    
+    overlayBtn.innerText = "ลองเปิดกล้องอีกครั้ง";
+    overlayText.innerText = "⚠️ " + errMsg;
+    overlayText.style.color = "#ef4444";
+  }
+}
+</script>
+</body>
+</html>
